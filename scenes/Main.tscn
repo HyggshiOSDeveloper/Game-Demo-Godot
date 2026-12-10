@@ -1,0 +1,490 @@
+[gd_scene format=3 uid="uid://dkmhe3hk7schn"]
+
+[ext_resource type="Script" uid="uid://b76fvgdfn10aa" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://ct6vnuij0d17m" path="res://scripts/ui/board_canvas.gd" id="2_board"]
+[ext_resource type="FontFile" uid="uid://cdfym52ifnovc" path="res://assets/fonts/Fredoka.ttf" id="3_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hud_bar"]
+bg_color = Color(0.1, 0.13, 0.19, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_card"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.14, 0.17, 0.24, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.34, 0.45, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_play"]
+bg_color = Color(0.75, 0.22, 0.2, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.45, 0.4, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_gacha"]
+bg_color = Color(0.55, 0.28, 0.68, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.5, 0.9, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_units"]
+bg_color = Color(0.22, 0.42, 0.62, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.65, 0.85, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_settings"]
+bg_color = Color(0.26, 0.3, 0.38, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.48, 0.52, 0.6, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_quit"]
+bg_color = Color(0.35, 0.18, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.32, 0.32, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Main" type="Control" unique_id=943304821]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="BoardCanvas" type="Control" parent="." unique_id=235594008]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_board")
+
+[node name="HUDRoot" type="Control" parent="." unique_id=1980494985]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="PanelContainer" parent="HUDRoot" unique_id=1573415359]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = 124.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_hud_bar")
+
+[node name="TopVBox" type="VBoxContainer" parent="HUDRoot/TopBar" unique_id=1325478464]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Row1" type="HBoxContainer" parent="HUDRoot/TopBar/TopVBox" unique_id=1030314195]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SunLabel" type="Label" parent="HUDRoot/TopBar/TopVBox/Row1" unique_id=1174520884]
+custom_minimum_size = Vector2(96, 68)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.25, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 18
+text = "SUN
+150"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SeedScroll" type="ScrollContainer" parent="HUDRoot/TopBar/TopVBox/Row1" unique_id=461983894]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_scroll_mode = 0
+
+[node name="SeedBar" type="HBoxContainer" parent="HUDRoot/TopBar/TopVBox/Row1/SeedScroll" unique_id=1291068865]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShovelBtn" type="Button" parent="HUDRoot/TopBar/TopVBox/Row1" unique_id=752723634]
+custom_minimum_size = Vector2(76, 66)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "SHOVEL"
+
+[node name="SpeedBtn" type="Button" parent="HUDRoot/TopBar/TopVBox/Row1" unique_id=158742730]
+custom_minimum_size = Vector2(54, 66)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "1x"
+
+[node name="UnitsBtn" type="Button" parent="HUDRoot/TopBar/TopVBox/Row1" unique_id=1993805595]
+custom_minimum_size = Vector2(64, 66)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "Units"
+
+[node name="MenuBtn" type="Button" parent="HUDRoot/TopBar/TopVBox/Row1" unique_id=1510711875]
+custom_minimum_size = Vector2(64, 66)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "Menu"
+
+[node name="Row2" type="HBoxContainer" parent="HUDRoot/TopBar/TopVBox" unique_id=1701344671]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="WaveLabel" type="Label" parent="HUDRoot/TopBar/TopVBox/Row2" unique_id=1579556747]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "Wave 1 / 5"
+
+[node name="WeatherLabel" type="Label" parent="HUDRoot/TopBar/TopVBox/Row2" unique_id=772124336]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "Weather: Sunny (Solar 100%)"
+
+[node name="MissionLabel" type="Label" parent="HUDRoot/TopBar/TopVBox/Row2" unique_id=641217588]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_fonts/font = ExtResource("3_font")
+
+[node name="MsgLabel" type="Label" parent="HUDRoot/TopBar/TopVBox/Row2" unique_id=1304414035]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.35, 1)
+theme_override_fonts/font = ExtResource("3_font")
+horizontal_alignment = 2
+
+[node name="SideBar" type="VBoxContainer" parent="HUDRoot" unique_id=1284383598]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -102.0
+offset_top = 138.0
+offset_right = -10.0
+offset_bottom = 420.0
+grow_horizontal = 0
+theme_override_constants/separation = 10
+
+[node name="CommsPanel" type="PanelContainer" parent="HUDRoot" unique_id=1027071354]
+visible = false
+custom_minimum_size = Vector2(380, 90)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -110.0
+offset_right = 394.0
+offset_bottom = -20.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_card")
+
+[node name="CommsVBox" type="VBoxContainer" parent="HUDRoot/CommsPanel" unique_id=337066760]
+layout_mode = 2
+
+[node name="CommsTitle" type="Label" parent="HUDRoot/CommsPanel/CommsVBox" unique_id=1358739687]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.3, 1)
+theme_override_fonts/font = ExtResource("3_font")
+text = "EVA COMMS"
+
+[node name="CommsMsg" type="Label" parent="HUDRoot/CommsPanel/CommsVBox" unique_id=69397545]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+autowrap_mode = 3
+
+[node name="UIRoot" type="Control" parent="." unique_id=1244403099]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MainMenu" type="Control" parent="UIRoot" unique_id=1589237549]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuBg" type="ColorRect" parent="UIRoot/MainMenu" unique_id=418774055]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1584723, 0.15847233, 0.1584723, 1)
+
+[node name="MenuCenter" type="CenterContainer" parent="UIRoot/MainMenu" unique_id=1567322153]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuVBox" type="VBoxContainer" parent="UIRoot/MainMenu/MenuCenter" unique_id=745675902]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleLabel" type="Label" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=2118815968]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 32
+text = "PLANTS VS ZOMBIES - SOVIET EDITION"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=946658289]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.88, 1, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 16
+text = "Godot 4.7 Edition  |  Coins: $200"
+horizontal_alignment = 1
+
+[node name="ContinueBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=1719827168]
+visible = false
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "CONTINUE SAVED GAME"
+
+[node name="PlayBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=700179945]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_play")
+text = "PLAY / SELECT MODE"
+
+[node name="GachaBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=96252271]
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_gacha")
+text = "GACHA & UNLOCK UNITS ($200)"
+
+[node name="UnitsBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=616370426]
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_units")
+text = "UNIT ENCYCLOPEDIA & UPGRADES"
+
+[node name="SettingsBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=417128121]
+custom_minimum_size = Vector2(320, 44)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_settings")
+text = "SETTINGS"
+
+[node name="QuitBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=169536550]
+custom_minimum_size = Vector2(320, 42)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+text = "QUIT"
+
+[node name="ModeSelect" type="Control" parent="UIRoot" unique_id=170870735]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Bg" type="ColorRect" parent="UIRoot/ModeSelect" unique_id=556210536]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09, 0.11, 0.16, 1)
+
+[node name="Center" type="CenterContainer" parent="UIRoot/ModeSelect" unique_id=1426115681]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/ModeSelect/Center" unique_id=334900893]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="UIRoot/ModeSelect/Center/VBox" unique_id=74474256]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 28
+text = "SELECT GAME MODE"
+horizontal_alignment = 1
+
+[node name="TradBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=1479000236]
+custom_minimum_size = Vector2(360, 50)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "TRADITIONAL (5 Waves + Boss)"
+
+[node name="EndlessBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=1701837191]
+custom_minimum_size = Vector2(360, 50)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "ENDLESS MODE (4 Maps)"
+
+[node name="SkirmishBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=1506107859]
+custom_minimum_size = Vector2(360, 50)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "SKIRMISH CO-OP (With AI Ally)"
+
+[node name="MissionsBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=787267856]
+custom_minimum_size = Vector2(360, 50)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_play")
+text = "SOVIET CAMPAIGN MISSIONS (10 Missions)"
+
+[node name="BackBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=54873490]
+custom_minimum_size = Vector2(220, 42)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+text = "BACK"
+
+[node name="PauseMenu" type="Control" parent="UIRoot" unique_id=93255092]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimBg" type="ColorRect" parent="UIRoot/PauseMenu" unique_id=154044620]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.58)
+
+[node name="Center" type="CenterContainer" parent="UIRoot/PauseMenu" unique_id=242321199]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UIRoot/PauseMenu/Center" unique_id=284252874]
+custom_minimum_size = Vector2(380, 320)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_card")
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/PauseMenu/Center/Panel" unique_id=2118843166]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="UIRoot/PauseMenu/Center/Panel/VBox" unique_id=753305532]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 28
+text = "GAME PAUSED"
+horizontal_alignment = 1
+
+[node name="ResumeBtn" type="Button" parent="UIRoot/PauseMenu/Center/Panel/VBox" unique_id=2133377279]
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_units")
+text = "RESUME GAME"
+
+[node name="UnitsBtn" type="Button" parent="UIRoot/PauseMenu/Center/Panel/VBox" unique_id=2843137]
+custom_minimum_size = Vector2(300, 44)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_gacha")
+text = "UNIT ENCYCLOPEDIA"
+
+[node name="SettingsBtn" type="Button" parent="UIRoot/PauseMenu/Center/Panel/VBox" unique_id=555506805]
+custom_minimum_size = Vector2(300, 44)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_settings")
+text = "SETTINGS"
+
+[node name="MainMenuBtn" type="Button" parent="UIRoot/PauseMenu/Center/Panel/VBox" unique_id=1668679634]
+custom_minimum_size = Vector2(300, 44)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+text = "SAVE & MAIN MENU"
+
+[node name="FPSLabel" type="Label" parent="." unique_id=1746328361]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 100.0
+offset_bottom = 32.0
