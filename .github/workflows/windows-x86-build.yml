@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: "4.3"
+  GODOT_VERSION: "4.7.1"
   EXPORT_NAME: "UVZ"
   # NOTE: this must match the preset name exactly as it appears in export_presets.cfg
   EXPORT_PRESET: "Windows Desktop" # x86_64, per export_presets.cfg
@@ -18,7 +18,7 @@ jobs:
     name: Export Windows (x86_64)
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.3
+      image: barichello/godot-ci:4.7.1
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
