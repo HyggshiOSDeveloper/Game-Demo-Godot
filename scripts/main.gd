@@ -1368,9 +1368,8 @@ func _build_hud() -> void:
 			)
 			u_btn.pressed.connect(func(): _goto_state("unit_list"))
 			m_btn.pressed.connect(func():
-				if GameState.game_mode != "missions":
-					engine.save_match()
-				_goto_state("menu")
+				_paused_origin = true
+				_goto_state("paused")
 			)
 
 		_hud_wave_label = row2.get_node("WaveLabel")
@@ -1483,11 +1482,10 @@ func _build_hud() -> void:
 	u_btn.pressed.connect(func(): _goto_state("unit_list"))
 	row1.add_child(u_btn)
 
-	var m_btn := _make_btn("Menu", Vector2(64, 66), Color(0.38, 0.22, 0.22))
+	var m_btn := _make_btn("Pause", Vector2(64, 66), Color(0.38, 0.22, 0.22))
 	m_btn.pressed.connect(func():
-		if GameState.game_mode != "missions":
-			engine.save_match()
-		_goto_state("menu")
+		_paused_origin = true
+		_goto_state("paused")
 	)
 	row1.add_child(m_btn)
 

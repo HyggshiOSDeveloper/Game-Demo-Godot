@@ -332,12 +332,21 @@ const UPGRADE_CONFIGS: Dictionary = {
 		]
 	},
 	"sniper": {
-		"name": "Sniper", "category": "combat", "maxLevel": 4,
+		"name": "Sniper", "category": "combat", "maxLevel": 13,
 		"levels": [
 			{"cost": 350, "hp": 250, "damage": 3200, "magazine": 3, "reloadTime": 22.0, "shotInterval": 2.0, "penetrate": 3, "upgradeCost": 1200, "desc": "Heavy rifle. Bullets pierce up to 3 zombies in a line across 3 rows."},
 			{"cost": 310, "hp": 320, "damage": 4200, "magazine": 4, "reloadTime": 19.0, "shotInterval": 1.8, "penetrate": 4, "upgradeCost": 3000, "desc": "Armor-piercing sabot: 4,200 DMG, pierces 4 zombies, 19s reload."},
 			{"cost": 280, "hp": 400, "damage": 5400, "magazine": 4, "reloadTime": 16.0, "shotInterval": 1.6, "penetrate": 4, "upgradeCost": 6000, "desc": "High-caliber match: 5,400 DMG, 16s reload, supersonic speed."},
-			{"cost": 240, "hp": 500, "damage": 7000, "magazine": 5, "reloadTime": 13.0, "shotInterval": 1.4, "penetrate": 5, "upgradeCost": null, "desc": "Anti-Materiel Elite: 5-round clip, 7,000 DMG, pierces 5 targets, 13s reload."},
+			{"cost": 240, "hp": 500, "damage": 7000, "magazine": 5, "reloadTime": 13.0, "shotInterval": 1.4, "penetrate": 5, "upgradeCost": 9500, "desc": "Anti-Materiel Elite: 5-round clip, 7,000 DMG, pierces 5 targets, 13s reload."},
+			{"cost": 230, "hp": 580, "damage": 9000, "magazine": 5, "reloadTime": 12.0, "shotInterval": 1.3, "penetrate": 6, "upgradeCost": 13000, "desc": "Tungsten Sabot: 9,000 DMG, pierces 6 targets, 12s reload."},
+			{"cost": 220, "hp": 660, "damage": 11500, "magazine": 6, "reloadTime": 11.0, "shotInterval": 1.25, "penetrate": 7, "upgradeCost": 17000, "desc": "Depleted Core: 11,500 DMG, pierces 7 targets, 6-round clip."},
+			{"cost": 210, "hp": 750, "damage": 14500, "magazine": 6, "reloadTime": 10.0, "shotInterval": 1.2, "penetrate": 8, "upgradeCost": 22000, "desc": "Rail-assisted Barrel: 14,500 DMG, pierces 8 targets, 10s reload."},
+			{"cost": 200, "hp": 850, "damage": 18000, "magazine": 7, "reloadTime": 9.0, "shotInterval": 1.15, "penetrate": 9, "upgradeCost": 28000, "desc": "Hypervelocity Slug: 18,000 DMG, pierces 9 targets, 7-round clip."},
+			{"cost": 190, "hp": 960, "damage": 22000, "magazine": 7, "reloadTime": 8.2, "shotInterval": 1.1, "penetrate": 10, "upgradeCost": 35000, "desc": "Gauss Sniper: 22,000 DMG, pierces 10 targets, 8.2s reload."},
+			{"cost": 180, "hp": 1080, "damage": 27000, "magazine": 8, "reloadTime": 7.5, "shotInterval": 1.0, "penetrate": 12, "upgradeCost": 43000, "desc": "Orbital Ballistics: 27,000 DMG, pierces 12 targets, 8-round clip."},
+			{"cost": 170, "hp": 1220, "damage": 33000, "magazine": 8, "reloadTime": 6.8, "shotInterval": 0.95, "penetrate": 14, "upgradeCost": 52000, "desc": "Plasma Penetrator: 33,000 DMG, pierces 14 targets, 6.8s reload."},
+			{"cost": 160, "hp": 1380, "damage": 40000, "magazine": 9, "reloadTime": 6.0, "shotInterval": 0.9, "penetrate": 16, "upgradeCost": 65000, "desc": "Singularity Rifle: 40,000 DMG, pierces 16 targets, 9-round clip."},
+			{"cost": 150, "hp": 1600, "damage": 50000, "magazine": 10, "reloadTime": 5.0, "shotInterval": 0.8, "penetrate": 20, "upgradeCost": null, "desc": "Apex Railgun: 50,000 DMG, pierces 20 targets, 10-round clip, 5s reload."},
 		]
 	},
 	"solar": {
@@ -374,12 +383,17 @@ const UPGRADE_CONFIGS: Dictionary = {
 		]
 	},
 	"infi_wall": {
-		"name": "Infi Wall", "category": "defense", "maxLevel": 4,
+		"name": "Infi Wall", "category": "defense", "maxLevel": 9,
 		"levels": [
-			{"cost": 2250, "hp": 500, "shieldMax": 25000.0, "regenPerSecond": 25.0, "upgradeCost": 4000, "desc": "Column force field (25,000 shield HP). Self-regenerates 25 HP/s."},
-			{"cost": 2000, "hp": 700, "shieldMax": 38000.0, "regenPerSecond": 35.0, "upgradeCost": 8000, "desc": "Dual projector: 38,000 shield HP, regenerates 35 HP/s."},
-			{"cost": 1800, "hp": 950, "shieldMax": 52000.0, "regenPerSecond": 48.0, "upgradeCost": 14000, "desc": "Cyber barrier: 52,000 shield HP, regenerates 48 HP/s."},
-			{"cost": 1500, "hp": 1300, "shieldMax": 70000.0, "regenPerSecond": 65.0, "upgradeCost": null, "desc": "Aegis Matrix: 70,000 shield HP blocking entire column, regenerates 65 HP/s."},
+			{"cost": 2250, "hp": 500, "shieldMax": 25000.0, "regenPerSecond": 25.0, "upgradeCost": 4000, "desc": "Column force field (25,000 shield HP). Self-regenerates HP & Shield."},
+			{"cost": 2000, "hp": 700, "shieldMax": 38000.0, "regenPerSecond": 35.0, "upgradeCost": 8000, "desc": "Dual projector: 38,000 shield HP, faster HP & Shield regen."},
+			{"cost": 1800, "hp": 950, "shieldMax": 52000.0, "regenPerSecond": 48.0, "upgradeCost": 14000, "desc": "Cyber barrier: 52,000 shield HP, 48 HP/s + Shield regen."},
+			{"cost": 1500, "hp": 1300, "shieldMax": 70000.0, "regenPerSecond": 65.0, "upgradeCost": 20000, "desc": "Aegis Matrix: 70,000 shield HP blocking entire column, 65 HP/s + Shield regen."},
+			{"cost": 1450, "hp": 1600, "shieldMax": 92000.0, "regenPerSecond": 85.0, "upgradeCost": 28000, "desc": "Plasma Bastion: 92,000 shield HP, 85 HP/s + Shield regen."},
+			{"cost": 1400, "hp": 1950, "shieldMax": 118000.0, "regenPerSecond": 110.0, "upgradeCost": 36000, "desc": "Quantum Bulwark: 118,000 shield HP, 110 HP/s + Shield regen."},
+			{"cost": 1350, "hp": 2350, "shieldMax": 148000.0, "regenPerSecond": 140.0, "upgradeCost": 46000, "desc": "Hyper-Shield Wall: 148,000 shield HP, 140 HP/s + Shield regen."},
+			{"cost": 1300, "hp": 2800, "shieldMax": 182000.0, "regenPerSecond": 175.0, "upgradeCost": 58000, "desc": "Titan Dome: 182,000 shield HP, 175 HP/s + Shield regen."},
+			{"cost": 1200, "hp": 3400, "shieldMax": 225000.0, "regenPerSecond": 220.0, "upgradeCost": null, "desc": "Eternal Fortress: 225,000 shield HP, 220 HP/s + rapid Shield regen."},
 		]
 	},
 	"laser_gun": {
@@ -393,13 +407,18 @@ const UPGRADE_CONFIGS: Dictionary = {
 		]
 	},
 	"ice_gun": {
-		"name": "Ice Gun", "category": "combat", "maxLevel": 5,
+		"name": "Ice Gun", "category": "combat", "maxLevel": 10,
 		"levels": [
 			{"cost": 2375, "hp": 750, "damage": 4375, "shootInterval": 0.2, "reloadTime": 0.2, "slowAmount": 0.40, "slowDuration": 3.5, "upgradeCost": 2500, "desc": "Rapid cryo weapon (5 shots/s). Slows zombies by 40% for 3.5s."},
 			{"cost": 2200, "hp": 950, "damage": 5200, "shootInterval": 0.19, "reloadTime": 0.19, "slowAmount": 0.45, "slowDuration": 3.8, "upgradeCost": 5500, "desc": "Blizzard chamber: 5,200 DMG, slows zombies by 45% for 3.8s."},
 			{"cost": 2000, "hp": 1200, "damage": 6200, "shootInterval": 0.18, "reloadTime": 0.18, "slowAmount": 0.50, "slowDuration": 4.2, "upgradeCost": 9500, "desc": "Sub-zero cryo: 6,200 DMG, slows zombies by 50% for 4.2s."},
 			{"cost": 1850, "hp": 1450, "damage": 7300, "shootInterval": 0.17, "reloadTime": 0.17, "slowAmount": 0.55, "slowDuration": 4.6, "upgradeCost": 15000, "desc": "Absolute Zero: 7,300 DMG, slows zombies by 55% for 4.6s."},
-			{"cost": 1650, "hp": 1800, "damage": 8800, "shootInterval": 0.15, "reloadTime": 0.15, "slowAmount": 0.65, "slowDuration": 5.2, "upgradeCost": null, "desc": "Glacial Tempest: 8,800 DMG (6.7 shots/s), slows zombies by 65% for 5.2s."},
+			{"cost": 1650, "hp": 1800, "damage": 8800, "shootInterval": 0.15, "reloadTime": 0.15, "slowAmount": 0.65, "slowDuration": 5.2, "upgradeCost": 22000, "desc": "Glacial Tempest: 8,800 DMG (6.7 shots/s), slows zombies by 65% for 5.2s."},
+			{"cost": 1600, "hp": 2150, "damage": 10800, "shootInterval": 0.14, "reloadTime": 0.14, "slowAmount": 0.68, "slowDuration": 5.6, "upgradeCost": 29000, "desc": "Permafrost Core: 10,800 DMG, 68% slow for 5.6s."},
+			{"cost": 1550, "hp": 2550, "damage": 13200, "shootInterval": 0.13, "reloadTime": 0.13, "slowAmount": 0.72, "slowDuration": 6.0, "upgradeCost": 37000, "desc": "Cryo Vortex: 13,200 DMG, 72% slow for 6.0s."},
+			{"cost": 1500, "hp": 3000, "damage": 16000, "shootInterval": 0.12, "reloadTime": 0.12, "slowAmount": 0.75, "slowDuration": 6.5, "upgradeCost": 46000, "desc": "Arctic Annihilator: 16,000 DMG, 75% slow for 6.5s."},
+			{"cost": 1450, "hp": 3500, "damage": 19500, "shootInterval": 0.11, "reloadTime": 0.11, "slowAmount": 0.78, "slowDuration": 7.0, "upgradeCost": 58000, "desc": "Absolute Kelvin: 19,500 DMG, 78% slow for 7.0s."},
+			{"cost": 1400, "hp": 4200, "damage": 24000, "shootInterval": 0.10, "reloadTime": 0.10, "slowAmount": 0.82, "slowDuration": 8.0, "upgradeCost": null, "desc": "Eternal Ice Age: 24,000 DMG (10 shots/s), 82% slow for 8.0s."},
 		]
 	},
 	"soviet_conyard": {
@@ -418,21 +437,31 @@ const UPGRADE_CONFIGS: Dictionary = {
 		]
 	},
 	"soviet_tesla_coil": {
-		"name": "Tesla Coil", "category": "soviet", "maxLevel": 4,
+		"name": "Tesla Coil", "category": "soviet", "maxLevel": 8,
 		"levels": [
 			{"cost": 250, "hp": 450, "damage": 800, "zapInterval": 2.5, "chainTargets": 2, "zapRange": 3.2, "upgradeCost": 1500, "desc": "Discharges high-voltage electric arcs (800 DMG) chaining to 2 targets."},
 			{"cost": 225, "hp": 600, "damage": 1100, "zapInterval": 2.2, "chainTargets": 3, "zapRange": 3.5, "upgradeCost": 3500, "desc": "Tesla capacitor: 1,100 DMG, chains to 3 targets, 2.2s rate."},
 			{"cost": 200, "hp": 780, "damage": 1500, "zapInterval": 1.9, "chainTargets": 4, "zapRange": 3.8, "upgradeCost": 6500, "desc": "Magnetic dynamo: 1,500 DMG, chains to 4 targets, 1.9s rate."},
-			{"cost": 175, "hp": 1000, "damage": 2100, "zapInterval": 1.6, "chainTargets": 5, "zapRange": 4.2, "upgradeCost": null, "desc": "Supercharged Tesla Array: 2,100 DMG, chains to 5 targets every 1.6 seconds."},
+			{"cost": 175, "hp": 1000, "damage": 2100, "zapInterval": 1.6, "chainTargets": 5, "zapRange": 4.2, "upgradeCost": 10500, "desc": "Supercharged Tesla Array: 2,100 DMG, chains to 5 targets every 1.6s."},
+			{"cost": 170, "hp": 1250, "damage": 3000, "zapInterval": 1.5, "chainTargets": 6, "zapRange": 4.4, "upgradeCost": 15500, "desc": "Storm Dynamo: 3,000 DMG, chains to 6 targets, 4.4-tile range."},
+			{"cost": 160, "hp": 1550, "damage": 4200, "zapInterval": 1.4, "chainTargets": 7, "zapRange": 4.6, "upgradeCost": 22000, "desc": "Ion Arc Tower: 4,200 DMG, chains to 7 targets, 1.4s rate."},
+			{"cost": 150, "hp": 1900, "damage": 5800, "zapInterval": 1.3, "chainTargets": 8, "zapRange": 4.8, "upgradeCost": 30000, "desc": "Mega-Volt Spire: 5,800 DMG, chains to 8 targets, 1.3s rate."},
+			{"cost": 140, "hp": 2300, "damage": 8000, "zapInterval": 1.15, "chainTargets": 10, "zapRange": 5.2, "upgradeCost": null, "desc": "Soviet Storm Sovereign: 8,000 DMG, chains to 10 targets every 1.15s."},
 		]
 	},
 	"soviet_commander": {
-		"name": "Soviet Commander", "category": "soviet", "maxLevel": 4,
+		"name": "Soviet Commander", "category": "soviet", "maxLevel": 10,
 		"levels": [
 			{"cost": 350, "hp": 500, "damage": 150, "shotInterval": 1.2, "auraRange": 2.8, "auraDmgBuff": 0.40, "auraSpeedBuff": 0.30, "upgradeCost": 2000, "desc": "Combat commander. Aura (+40% DMG, +30% Speed) to Soviet infantry & armor."},
 			{"cost": 310, "hp": 680, "damage": 220, "shotInterval": 1.1, "auraRange": 3.2, "auraDmgBuff": 0.50, "auraSpeedBuff": 0.35, "upgradeCost": 4500, "desc": "Field Marshal: 220 DMG, 3.2-tile aura (+50% DMG, +35% Speed)."},
 			{"cost": 275, "hp": 880, "damage": 300, "shotInterval": 1.0, "auraRange": 3.6, "auraDmgBuff": 0.60, "auraSpeedBuff": 0.42, "upgradeCost": 8500, "desc": "Supreme Commissar: 300 DMG, 3.6-tile aura (+60% DMG, +42% Speed)."},
-			{"cost": 230, "hp": 1150, "damage": 420, "shotInterval": 0.85, "auraRange": 4.2, "auraDmgBuff": 0.75, "auraSpeedBuff": 0.50, "upgradeCost": null, "desc": "Hero of the Union: 420 DMG, 4.2-tile aura (+75% DMG, +50% Speed)."},
+			{"cost": 230, "hp": 1150, "damage": 420, "shotInterval": 0.85, "auraRange": 4.2, "auraDmgBuff": 0.75, "auraSpeedBuff": 0.50, "upgradeCost": 13000, "desc": "Hero of the Union: 1,150 HP, 420 DMG, 4.2-tile aura (+75% DMG, +50% Speed)."},
+			{"cost": 220, "hp": 1500, "damage": 620, "shotInterval": 0.80, "auraRange": 4.4, "auraDmgBuff": 0.85, "auraSpeedBuff": 0.55, "upgradeCost": 18500, "desc": "Red Guard General: 1,500 HP, 620 DMG, +85% DMG aura."},
+			{"cost": 210, "hp": 1950, "damage": 880, "shotInterval": 0.75, "auraRange": 4.6, "auraDmgBuff": 0.95, "auraSpeedBuff": 0.60, "upgradeCost": 25000, "desc": "Iron Marshal: 1,950 HP, 880 DMG, +95% DMG aura."},
+			{"cost": 200, "hp": 2500, "damage": 1200, "shotInterval": 0.70, "auraRange": 4.8, "auraDmgBuff": 1.05, "auraSpeedBuff": 0.65, "upgradeCost": 33000, "desc": "Frontline Vanguard: 2,500 HP, 1,200 DMG, +105% DMG aura."},
+			{"cost": 190, "hp": 3200, "damage": 1650, "shotInterval": 0.65, "auraRange": 5.0, "auraDmgBuff": 1.20, "auraSpeedBuff": 0.70, "upgradeCost": 42000, "desc": "Grand Strategist: 3,200 HP, 1,650 DMG, +120% DMG aura."},
+			{"cost": 180, "hp": 4000, "damage": 2200, "shotInterval": 0.60, "auraRange": 5.2, "auraDmgBuff": 1.35, "auraSpeedBuff": 0.75, "upgradeCost": 54000, "desc": "Supreme Marshal: 4,000 HP, 2,200 DMG, +135% DMG aura."},
+			{"cost": 160, "hp": 5000, "damage": 3000, "shotInterval": 0.55, "auraRange": 5.5, "auraDmgBuff": 1.50, "auraSpeedBuff": 0.85, "upgradeCost": null, "desc": "Immortal Generalissimo: 5,000 HP, 3,000 DMG, 5.5-tile aura (+150% DMG, +85% Speed)."},
 		]
 	},
 	"orbital_strike": {

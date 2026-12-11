@@ -178,7 +178,7 @@ text = "Units"
 custom_minimum_size = Vector2(64, 66)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("3_font")
-text = "Menu"
+text = "Pause"
 
 [node name="Row2" type="HBoxContainer" parent="HUDRoot/TopBar/TopVBox" unique_id=1701344671]
 layout_mode = 2

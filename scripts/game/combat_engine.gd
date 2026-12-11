@@ -280,8 +280,9 @@ func place_plant_internal(col: int, row: int, key: String, owner: String) -> boo
 		entry["cooling"] = float(def.get("cooling", 15.0))
 		entry["range"] = float(def.get("range", 2.0))
 	if key == "infi_wall":
-		entry["shieldHp"] = float(def.get("shieldMax", 25000.0))
-		entry["shieldMax"] = float(def.get("shieldMax", 25000.0))
+		var smax := floorf(float(def.get("shieldMax", 25000.0)) * hp_mult)
+		entry["shieldHp"] = smax
+		entry["shieldMax"] = smax
 	if key == "laser_gun":
 		entry["regenTimer"] = 0.0
 		entry["auraHealTimer"] = 0.0
@@ -620,6 +621,11 @@ func _update_plants(dt: float) -> void:
 			var rps := float(def.get("regenPerSecond", 25.0))
 			if p["hp"] < p["maxhp"]:
 				p["hp"] = minf(p["maxhp"], p["hp"] + rps * dt)
+			var smax := float(p.get("shieldMax", def.get("shieldMax", 25000.0)))
+			var shp := float(p.get("shieldHp", 0.0))
+			if shp < smax:
+				var shield_rps := maxf(rps * 10.0, smax * 0.02)
+				p["shieldHp"] = minf(smax, shp + shield_rps * dt)
 		elif k == "laser_gun":
 			_update_laser_gun(p, def, dt, p_dt, dmg_mult)
 		elif k == "ice_gun":
