@@ -153,6 +153,10 @@ func _rebuild_screen() -> void:
 			_build_unit_list()
 		"unit_detail":
 			_build_unit_detail()
+		"tech_tree":
+			_build_tech_tree()
+		"menu_custom_battle":
+			_build_custom_battle()
 		"gacha":
 			_build_gacha_screen()
 		"settings":
@@ -263,6 +267,8 @@ func _build_main_menu() -> void:
 				_goto_state("gacha")
 			)
 			vbox.get_node("UnitsBtn").pressed.connect(func(): _goto_state("unit_list"))
+			if vbox.has_node("TechBtn"):
+				vbox.get_node("TechBtn").pressed.connect(func(): _goto_state("tech_tree"))
 			vbox.get_node("SettingsBtn").pressed.connect(func(): _goto_state("settings"))
 			vbox.get_node("QuitBtn").pressed.connect(func(): get_tree().quit())
 		return
@@ -311,6 +317,10 @@ func _build_main_menu() -> void:
 	units_btn.pressed.connect(func(): _goto_state("unit_list"))
 	vbox.add_child(units_btn)
 
+	var tech_btn := _make_btn("TECHNOLOGY TREE", Vector2(320, 46), Color(0.20, 0.50, 0.56))
+	tech_btn.pressed.connect(func(): _goto_state("tech_tree"))
+	vbox.add_child(tech_btn)
+
 	var settings_btn := _make_btn("SETTINGS", Vector2(320, 44), Color(0.26, 0.30, 0.38))
 	settings_btn.pressed.connect(func(): _goto_state("settings"))
 	vbox.add_child(settings_btn)
@@ -344,6 +354,16 @@ func _build_mode_select() -> void:
 				GameState.game_mode = "missions"
 				_goto_state("menu_missions")
 			)
+			if vbox.has_node("BossRushBtn"):
+				vbox.get_node("BossRushBtn").pressed.connect(func():
+					GameState.game_mode = "boss_rush"
+					_open_loadout()
+				)
+			if vbox.has_node("CustomBtn"):
+				vbox.get_node("CustomBtn").pressed.connect(func():
+					GameState.game_mode = "custom"
+					_goto_state("menu_custom_battle")
+				)
 			vbox.get_node("BackBtn").pressed.connect(func(): _goto_state("menu"))
 		return
 	_add_bg(ui_root)
@@ -388,6 +408,20 @@ func _build_mode_select() -> void:
 		_goto_state("menu_missions")
 	)
 	vbox.add_child(b_miss)
+
+	var b_boss := _make_btn("BOSS RUSH (Consecutive Bosses)", Vector2(360, 50), Color(0.55, 0.22, 0.65))
+	b_boss.pressed.connect(func():
+		GameState.game_mode = "boss_rush"
+		_open_loadout()
+	)
+	vbox.add_child(b_boss)
+
+	var b_cust := _make_btn("CUSTOM BATTLE (Sandbox Setup)", Vector2(360, 50), Color(0.22, 0.45, 0.65))
+	b_cust.pressed.connect(func():
+		GameState.game_mode = "custom"
+		_goto_state("menu_custom_battle")
+	)
+	vbox.add_child(b_cust)
 
 	var back := _make_btn("BACK", Vector2(220, 42), Color(0.3, 0.3, 0.35))
 	back.pressed.connect(func(): _goto_state("menu"))
@@ -836,6 +870,182 @@ func _build_unit_detail() -> void:
 		max_lbl.text = "MAX LEVEL REACHED"
 		max_lbl.add_theme_color_override("font_color", Color(0.3, 1.0, 0.4))
 		hbox.add_child(max_lbl)
+
+# =========================================================
+# TECHNOLOGY TREE
+# =========================================================
+func _build_tech_tree() -> void:
+	_add_bg(ui_root)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	ui_root.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	margin.add_child(vbox)
+
+	var top := HBoxContainer.new()
+	vbox.add_child(top)
+	var h := Label.new()
+	h.text = "TECHNOLOGY TREE  |  Coins: $%d" % GameState.gacha_coins
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_theme_font_size_override("font_size", 26)
+	h.add_theme_color_override("font_color", Color(0.4, 0.9, 1.0))
+	top.add_child(h)
+
+	var back := _make_btn("BACK", Vector2(120, 40), Color(0.3, 0.3, 0.35))
+	back.pressed.connect(func(): _goto_state("menu"))
+	top.add_child(back)
+
+	var techs: Array[Dictionary] = [
+		{"key": "solar_eff", "name": "Solar Efficiency", "desc": "+8% Sun production per level (Solar Panel & Reactors)."},
+		{"key": "armor_tech", "name": "Reinforced Armor", "desc": "+10% Max HP per level for all Units, Buildings & Soviet troops."},
+		{"key": "munitions", "name": "Advanced Munitions", "desc": "+8% Damage per level for all Units, Tesla Coils & Soviet troops."},
+		{"key": "cryo_cooling", "name": "Cryo Cooling Systems", "desc": "-10% Reactor heat/cycle & +15% faster Superweapon cooldown per level."},
+	]
+
+	var grid_c := GridContainer.new()
+	grid_c.columns = 2
+	grid_c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_c.add_theme_constant_override("h_separation", 16)
+	grid_c.add_theme_constant_override("v_separation", 16)
+	vbox.add_child(grid_c)
+
+	for td in techs:
+		var k: String = str(td["key"])
+		var lv: int = GameState.get_tech_level(k)
+		var card := _make_card(Color(0.12, 0.16, 0.24), Color(0.32, 0.52, 0.72))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		grid_c.add_child(card)
+
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 10)
+		card.add_child(cv)
+
+		var title := Label.new()
+		title.text = "%s  —  Level %d / 5" % [str(td["name"]), lv]
+		title.add_theme_font_size_override("font_size", 20)
+		title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		cv.add_child(title)
+
+		var desc := Label.new()
+		desc.text = str(td["desc"])
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cv.add_child(desc)
+
+		if lv < 5:
+			var cost: int = 300 * (lv + 1)
+			var btn := _make_btn("RESEARCH LV %d ($%d)" % [lv + 1, cost], Vector2(240, 44), Color(0.18, 0.58, 0.36))
+			btn.disabled = GameState.gacha_coins < cost
+			btn.pressed.connect(func():
+				if GameState.upgrade_tech(k):
+					_rebuild_screen()
+			)
+			cv.add_child(btn)
+		else:
+			var max_l := Label.new()
+			max_l.text = "RESEARCH COMPLETE (MAX)"
+			max_l.add_theme_color_override("font_color", Color(0.3, 1.0, 0.45))
+			cv.add_child(max_l)
+
+# =========================================================
+# CUSTOM BATTLE SETUP
+# =========================================================
+func _build_custom_battle() -> void:
+	_add_bg(ui_root)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui_root.add_child(center)
+
+	var card := _make_card(Color(0.12, 0.15, 0.22), Color(0.32, 0.48, 0.72))
+	card.custom_minimum_size = Vector2(560, 420)
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	card.add_child(vbox)
+
+	var h := Label.new()
+	h.text = "CUSTOM BATTLE (SANDBOX)"
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_theme_font_size_override("font_size", 24)
+	h.add_theme_color_override("font_color", Color(0.4, 0.9, 1.0))
+	vbox.add_child(h)
+
+	var sun_row := HBoxContainer.new()
+	vbox.add_child(sun_row)
+	var sun_lbl := Label.new()
+	sun_lbl.text = "Starting Sun: %d" % GameState.custom_start_sun
+	sun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sun_row.add_child(sun_lbl)
+	for val in [150, 500, 2000, 10000]:
+		var b := _make_btn(str(val), Vector2(76, 36), Color(0.55, 0.42, 0.16) if GameState.custom_start_sun == val else Color(0.24, 0.28, 0.36))
+		b.pressed.connect(func():
+			GameState.custom_start_sun = val
+			_rebuild_screen()
+		)
+		sun_row.add_child(b)
+
+	var wave_row := HBoxContainer.new()
+	vbox.add_child(wave_row)
+	var wave_lbl := Label.new()
+	wave_lbl.text = "Starting Wave: %d" % GameState.custom_start_wave
+	wave_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wave_row.add_child(wave_lbl)
+	for wv in [1, 5, 10, 20]:
+		var b := _make_btn("W%d" % wv, Vector2(76, 36), Color(0.55, 0.25, 0.25) if GameState.custom_start_wave == wv else Color(0.24, 0.28, 0.36))
+		b.pressed.connect(func():
+			GameState.custom_start_wave = wv
+			_rebuild_screen()
+		)
+		wave_row.add_child(b)
+
+	var map_row := HBoxContainer.new()
+	vbox.add_child(map_row)
+	var map_lbl := Label.new()
+	map_lbl.text = "Map: %s" % GameState.custom_map.capitalize()
+	map_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row.add_child(map_lbl)
+	for mk in ["lawn", "wasteland", "siberia", "industrial"]:
+		var b := _make_btn(mk.substr(0, 4).to_upper(), Vector2(76, 36), Color(0.22, 0.52, 0.32) if GameState.custom_map == mk else Color(0.24, 0.28, 0.36))
+		b.pressed.connect(func():
+			GameState.custom_map = mk
+			_rebuild_screen()
+		)
+		map_row.add_child(b)
+
+	var end_row := HBoxContainer.new()
+	vbox.add_child(end_row)
+	var end_lbl := Label.new()
+	end_lbl.text = "Endless Waves:"
+	end_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	end_row.add_child(end_lbl)
+	var end_chk := CheckButton.new()
+	end_chk.button_pressed = GameState.custom_endless
+	end_chk.toggled.connect(func(on: bool): GameState.custom_endless = on)
+	end_row.add_child(end_chk)
+
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 16)
+	vbox.add_child(btns)
+
+	var back := _make_btn("BACK", Vector2(160, 44), Color(0.3, 0.3, 0.35))
+	back.pressed.connect(func(): _goto_state("menu_select_mode"))
+	btns.add_child(back)
+
+	var start_b := _make_btn("SELECT LOADOUT ->", Vector2(240, 44), Color(0.20, 0.58, 0.32))
+	start_b.pressed.connect(func():
+		GameState.game_mode = "custom"
+		_open_loadout()
+	)
+	btns.add_child(start_b)
 
 # =========================================================
 # GACHA SCREEN
