@@ -5,6 +5,7 @@ const SETTINGS_PATH := "user://settings.json"
 const GACHA_PATH := "user://gacha_save.json"
 const UPGRADE_PATH := "user://upgrade_save.json"
 const MISSION_PATH := "user://mission_save.json"
+const TECH_PATH := "user://tech_save.json"
 
 # Core screen / game state
 var game_state: String = "menu"
@@ -48,6 +49,7 @@ var music_volume: float = 0.7
 var master_volume: float = 1.0
 var voice_volume: float = 1.0
 var auto_collect_sun: bool = true
+var auto_skip_wave: bool = false
 var screen_shake_enabled: bool = true
 var show_fps: bool = false
 var fullscreen_enabled: bool = false
@@ -65,7 +67,14 @@ var gacha_stats: Dictionary = {"totalRolls": 0}
 var gacha_results: Array[Dictionary] = []
 var gacha_results_refund: int = 0
 var upgrade_levels: Dictionary = {}
+var tech_levels: Dictionary = {}
 var selected_unit_detail: String = ""
+
+# Custom Battle settings
+var custom_start_sun: int = 500
+var custom_start_wave: int = 1
+var custom_map: String = "lawn"
+var custom_endless: bool = true
 
 # Support Powers
 var selected_support_power: String = ""
@@ -93,6 +102,7 @@ func _ready() -> void:
 	load_gacha()
 	load_upgrades()
 	load_missions()
+	load_tech()
 	has_save = FileAccess.file_exists(SAVE_PATH)
 
 func reset_match() -> void:
@@ -137,9 +147,16 @@ func get_active_support_powers() -> Array[String]:
 			result.append(sp)
 	return result
 
+var _gacha_dirty: bool = false
+
 func add_coins(amount: int) -> void:
 	gacha_coins += amount
-	save_gacha()
+	_gacha_dirty = true
+
+func flush_gacha_if_dirty() -> void:
+	if _gacha_dirty:
+		_gacha_dirty = false
+		save_gacha()
 
 # --- Gacha ---
 func roll_gacha(count: int) -> Dictionary:
@@ -251,6 +268,7 @@ func save_settings() -> void:
 		"masterVolume": master_volume,
 		"voiceVolume": voice_volume,
 		"autoCollectSun": auto_collect_sun,
+		"autoSkipWave": auto_skip_wave,
 		"screenShakeEnabled": screen_shake_enabled,
 		"showFPS": show_fps,
 		"fullscreenEnabled": fullscreen_enabled,
@@ -273,6 +291,7 @@ func load_settings() -> void:
 	master_volume = float(d.get("masterVolume", 1.0))
 	voice_volume = float(d.get("voiceVolume", 1.0))
 	auto_collect_sun = bool(d.get("autoCollectSun", true))
+	auto_skip_wave = bool(d.get("autoSkipWave", false))
 	screen_shake_enabled = bool(d.get("screenShakeEnabled", true))
 	show_fps = bool(d.get("showFPS", false))
 	fullscreen_enabled = bool(d.get("fullscreenEnabled", false))
@@ -283,6 +302,9 @@ func load_settings() -> void:
 	large_ui = bool(d.get("largeUI", false))
 	color_blind_mode = bool(d.get("colorBlindMode", false))
 	apply_display_settings()
+
+func is_endless_mode() -> bool:
+	return (game_mode == "endless") or (game_mode == "skirmish" and skirmish_endless) or (game_mode == "custom" and custom_endless)
 
 func apply_display_settings() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -343,6 +365,31 @@ func complete_mission(mission_id: String) -> void:
 			mission_unlocked[GameData.missions[i + 1]["id"]] = true
 			break
 	save_missions()
+
+func get_tech_level(tech_id: String) -> int:
+	return int(tech_levels.get(tech_id, 0))
+
+func upgrade_tech(tech_id: String, max_lv: int = 5, base_cost: int = 300) -> Dictionary:
+	var cur := get_tech_level(tech_id)
+	if cur >= max_lv:
+		return {"ok": false, "error": "Max level"}
+	var cost := base_cost * (cur + 1)
+	if gacha_coins < cost:
+		return {"ok": false, "error": "Need $%d" % cost}
+	gacha_coins -= cost
+	save_gacha()
+	tech_levels[tech_id] = cur + 1
+	save_tech()
+	return {"ok": true, "level": cur + 1}
+
+func save_tech() -> void:
+	_write_json(TECH_PATH, {"levels": tech_levels})
+
+func load_tech() -> void:
+	var d := _read_json(TECH_PATH)
+	var lv = d.get("levels", {})
+	if lv is Dictionary:
+		tech_levels = lv
 
 func save_autosave(payload: Dictionary) -> void:
 	_write_json(SAVE_PATH, payload)

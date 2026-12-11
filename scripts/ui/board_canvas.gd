@@ -2,6 +2,7 @@ class_name BoardCanvas
 extends Control
 
 var engine: CombatEngine = null
+var inspected_cell: Vector2i = Vector2i(-1, -1)
 var _time: float = 0.0
 
 signal board_clicked(pos: Vector2)
@@ -129,17 +130,48 @@ func _draw_grid(g: GridMath, map_key: String, sz: Vector2) -> void:
 
 	draw_rect(Rect2(Vector2.ZERO, sz), bg_col)
 
+	# Draw base lawn rect once, then only checkerboard c2 cells + Skirmish AI tint
+	draw_rect(Rect2(g.grid_x, g.grid_y, g.grid_w, g.grid_h), c1)
+	if GameState.game_mode == "skirmish" and GameState.ai_row_start > 0:
+		var ai_y := g.grid_y + float(GameState.ai_row_start - 1) * g.cell
+		var ai_h := float(g.rows - GameState.ai_row_start + 1) * g.cell
+		draw_rect(Rect2(g.grid_x, ai_y, g.grid_w, ai_h), c1.lerp(Color(0.2, 0.35, 0.55), 0.22))
+
 	for r in range(1, g.rows + 1):
 		for c in range(1, g.cols + 1):
-			var x := g.grid_x + float(c - 1) * g.cell
-			var y := g.grid_y + float(r - 1) * g.cell
-			var cell_col := c1 if (r + c) % 2 == 0 else c2
-			if GameState.game_mode == "skirmish" and GameState.ai_row_start > 0 and r >= GameState.ai_row_start:
-				cell_col = cell_col.lerp(Color(0.2, 0.35, 0.55), 0.22)
-			draw_rect(Rect2(x, y, g.cell, g.cell), cell_col)
-			draw_rect(Rect2(x, y, g.cell, g.cell), Color(0, 0, 0, 0.12), false, 1.0)
+			if (r + c) % 2 == 1:
+				var x := g.grid_x + float(c - 1) * g.cell
+				var y := g.grid_y + float(r - 1) * g.cell
+				var cell_col := c2
+				if GameState.game_mode == "skirmish" and GameState.ai_row_start > 0 and r >= GameState.ai_row_start:
+					cell_col = cell_col.lerp(Color(0.2, 0.35, 0.55), 0.22)
+				draw_rect(Rect2(x, y, g.cell, g.cell), cell_col)
+
+	# Draw grid lines (cols + rows lines instead of cols*rows rects)
+	var line_col := Color(0, 0, 0, 0.12)
+	for c in range(1, g.cols):
+		var lx := g.grid_x + float(c) * g.cell
+		draw_line(Vector2(lx, g.grid_y), Vector2(lx, g.grid_y + g.grid_h), line_col, 1.0)
+	for r in range(1, g.rows):
+		var ly := g.grid_y + float(r) * g.cell
+		draw_line(Vector2(g.grid_x, ly), Vector2(g.grid_x + g.grid_w, ly), line_col, 1.0)
 
 	draw_rect(Rect2(g.grid_x, g.grid_y, g.grid_w, g.grid_h), border_col, false, 3.0)
+
+	# Tactical Pause inspected unit highlight & range
+	if GameState.game_state == "paused" and inspected_cell.x > 0 and inspected_cell.y > 0:
+		var ix := g.grid_x + float(inspected_cell.x - 1) * g.cell
+		var iy := g.grid_y + float(inspected_cell.y - 1) * g.cell
+		draw_rect(Rect2(ix + 2.0, iy + 2.0, g.cell - 4.0, g.cell - 4.0), Color(1.0, 0.9, 0.2, 0.95), false, 3.0)
+		var ip = engine.find_plant_at(inspected_cell.x, inspected_cell.y)
+		if ip != null:
+			var idef: Dictionary = GameData.plants.get(ip["key"], {})
+			var ipos := g.cell_to_pixel(ip["col"], ip["row"])
+			var rng_cells := float(idef.get("boosterRange", idef.get("auraRange", idef.get("zapRange", idef.get("range", 0.0)))))
+			if rng_cells > 0.0:
+				draw_arc(ipos, rng_cells * g.cell, 0.0, TAU, 20, Color(0.3, 0.9, 1.0, 0.65), 2.0)
+			elif idef.has("damage"):
+				draw_line(ipos, Vector2(g.grid_x + g.grid_w, ipos.y), Color(1.0, 0.45, 0.2, 0.45), g.cell * 0.35)
 
 	if GameState.game_mode == "skirmish" and GameState.ai_row_start > 1:
 		var div_y := g.grid_y + float(GameState.ai_row_start - 1) * g.cell
@@ -163,10 +195,10 @@ func _draw_plant(p: Dictionary, g: GridMath) -> void:
 	if k == "desert_eagle" or k == "golden_deagle":
 		var rng := float(def.get("boosterRange", 3.5)) * g.cell
 		var aura_c := Color(1.0, 0.85, 0.2, 0.15) if k == "golden_deagle" else Color(0.9, 0.75, 0.3, 0.10)
-		draw_arc(pos, rng, 0.0, TAU, 32, aura_c, 1.5)
+		draw_arc(pos, rng, 0.0, TAU, 20, aura_c, 1.5)
 	elif k == "soviet_commander":
 		var rng := float(def.get("auraRange", 2.8)) * g.cell
-		draw_arc(pos, rng, 0.0, TAU, 32, Color(0.95, 0.25, 0.25, 0.22), 2.0)
+		draw_arc(pos, rng, 0.0, TAU, 18, Color(0.95, 0.25, 0.25, 0.22), 2.0)
 
 	# Texture lookup
 	var tex_key := k + ("_shoot" if shooting else "_idle")
@@ -350,7 +382,7 @@ func _draw_weather_overlay(sz: Vector2) -> void:
 		draw_rect(Rect2(Vector2.ZERO, sz), ov)
 	if GameState.weather == "rain" or GameState.weather == "storm" or GameState.weather == "acid_rain":
 		var drop_col := Color(0.65, 0.95, 0.2, 0.45) if GameState.weather == "acid_rain" else Color(0.7, 0.85, 1.0, 0.35)
-		for idx in range(36):
+		for idx in range(18):
 			var rx := fmod(float(idx * 97) + _time * 180.0, sz.x)
 			var ry := fmod(float(idx * 61) + _time * 520.0, sz.y)
 			draw_line(Vector2(rx, ry), Vector2(rx - 6.0, ry + 18.0), drop_col, 1.5)

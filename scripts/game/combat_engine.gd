@@ -20,6 +20,8 @@ var orbital_strikes: Array[Dictionary] = []
 var radiation_zones: Dictionary = {} # "col_row" -> {col, row, timer, duration, dps}
 var soviet_units: Array[Dictionary] = []
 var tesla_bolts: Array[Dictionary] = []
+var pending_wave_spawns: Array[Dictionary] = []
+var _pending_spawn_timer: float = 0.0
 
 var comms_popup: Dictionary = {"active": false, "timer": 0.0, "title": "", "message": ""}
 var overheat_warning_timer: float = 0.0
@@ -30,6 +32,13 @@ var autosave_timer: float = 0.0
 
 # Mission runtime
 var mission_script_state: Dictionary = {}
+
+# Battle Statistics (Phase 1)
+var battle_stats: Dictionary = {"kills": 0, "damage_dealt": 0.0, "elapsed_time": 0.0, "damage_by_key": {}}
+
+# Per-substep spatial caches for mobile FPS
+var _row_max_zombie_x: PackedFloat32Array = PackedFloat32Array()
+var _zombies_by_row: Dictionary = {} # int row -> Array[Dictionary]
 
 func setup_new_match(win_w: float, win_h: float) -> void:
 	_clear_entities()
@@ -55,6 +64,30 @@ func setup_new_match(win_w: float, win_h: float) -> void:
 		GameState.ai_row_end = 0
 		GameState.ai_sun = 0
 		ai_ally = null
+	elif GameState.game_mode == "boss_rush":
+		grid.init_grid(win_w, win_h, NORMAL_COLS, NORMAL_ROWS)
+		GameState.player_row_start = 1
+		GameState.player_row_end = grid.rows
+		GameState.ai_row_start = 0
+		GameState.ai_row_end = 0
+		GameState.ai_sun = 0
+		ai_ally = null
+		GameState.sun = 1200
+		GameState.max_wave = 5
+		GameState.zombies_to_spawn = 2
+	elif GameState.game_mode == "custom":
+		var m_info: Dictionary = GameData.maps_by_id.get(GameState.custom_map, GameData.MAPS[0])
+		grid.init_grid(win_w, win_h, int(m_info["cols"]), int(m_info["rows"]))
+		GameState.player_row_start = 1
+		GameState.player_row_end = grid.rows
+		GameState.ai_row_start = 0
+		GameState.ai_row_end = 0
+		GameState.ai_sun = 0
+		ai_ally = null
+		GameState.sun = GameState.custom_start_sun
+		GameState.wave = GameState.custom_start_wave
+		GameState.zombies_to_spawn = GameState.wave * 3
+		GameState.max_wave = 999999 if GameState.custom_endless else (GameState.custom_start_wave + 9)
 	else:
 		grid.init_grid(win_w, win_h, NORMAL_COLS, NORMAL_ROWS)
 		GameState.player_row_start = 1
@@ -117,12 +150,15 @@ func _clear_entities() -> void:
 	radiation_zones.clear()
 	soviet_units.clear()
 	tesla_bolts.clear()
+	pending_wave_spawns.clear()
+	_pending_spawn_timer = 0.0
 	comms_popup = {"active": false, "timer": 0.0, "title": "", "message": ""}
 	overheat_warning_timer = 0.0
 	prev_support_cooldown = 0.0
 	shake_timer = 0.0
 	shake_intensity = 0.0
 	autosave_timer = 0.0
+	battle_stats = {"kills": 0, "damage_dealt": 0.0, "elapsed_time": 0.0, "damage_by_key": {}}
 
 func reset_weather() -> void:
 	GameState.weather = "sunny"
@@ -217,11 +253,13 @@ func place_plant_internal(col: int, row: int, key: String, owner: String) -> boo
 	var def: Dictionary = GameData.plants.get(key, {})
 	if def.is_empty():
 		return false
+	var hp_mult := 1.0 + 0.10 * float(GameState.get_tech_level("armor_tech"))
+	var base_hp := floorf(float(def.get("hp", 100)) * hp_mult)
 	var entry: Dictionary = {
 		"col": col, "row": row, "key": key,
-		"hp": float(def.get("hp", 100)),
-		"maxhp": float(def.get("hp", 100)),
-		"baseMaxHp": float(def.get("hp", 100)),
+		"hp": base_hp,
+		"maxhp": base_hp,
+		"baseMaxHp": base_hp,
 		"timer": 0.0, "shootPose": 0.0,
 		"cost": int(def.get("cost", 0)),
 		"owner": owner,
@@ -294,16 +332,34 @@ func fire_support_power(key: String, col: int, row: int, custom_msg: String = ""
 func step(raw_dt: float) -> void:
 	if GameState.game_state != "playing":
 		return
-	var total_dt := raw_dt * GameState.game_speed
-	var max_sub_dt := 0.025
-	var steps := maxi(1, int(ceil(total_dt / max_sub_dt)))
+	var clamped_raw := minf(raw_dt, 0.05)
+	var total_dt := clamped_raw * GameState.game_speed
+	battle_stats["elapsed_time"] = float(battle_stats["elapsed_time"]) + total_dt
+	var max_sub_dt := 0.04
+	var steps := clampi(int(ceil(total_dt / max_sub_dt)), 1, 8)
 	var sub_dt := total_dt / float(steps)
 	for _s in range(steps):
 		if GameState.game_state != "playing":
 			break
 		_step_sub(sub_dt)
 
+func _rebuild_zombie_caches() -> void:
+	var r_count := grid.rows + 2
+	if _row_max_zombie_x.size() != r_count:
+		_row_max_zombie_x.resize(r_count)
+	_row_max_zombie_x.fill(-99999.0)
+	_zombies_by_row.clear()
+	for z in zombies:
+		var r := int(z["row"])
+		var zx := float(z["x"])
+		if r >= 0 and r < r_count and zx > _row_max_zombie_x[r]:
+			_row_max_zombie_x[r] = zx
+		if not _zombies_by_row.has(r):
+			_zombies_by_row[r] = []
+		_zombies_by_row[r].append(z)
+
 func _step_sub(dt: float) -> void:
+	_rebuild_zombie_caches()
 
 	if shake_timer > 0.0:
 		shake_timer = maxf(0.0, shake_timer - dt)
@@ -311,7 +367,8 @@ func _step_sub(dt: float) -> void:
 			shake_intensity = 0.0
 
 	if GameState.support_power_cooldown > 0.0:
-		GameState.support_power_cooldown = maxf(0.0, GameState.support_power_cooldown - dt)
+		var cryo_mult := 1.0 + 0.15 * float(GameState.get_tech_level("cryo_cooling"))
+		GameState.support_power_cooldown = maxf(0.0, GameState.support_power_cooldown - dt * cryo_mult)
 	if GameState.share_sun_cooldown > 0.0:
 		GameState.share_sun_cooldown = maxf(0.0, GameState.share_sun_cooldown - dt)
 
@@ -443,6 +500,9 @@ func _update_plants(dt: float) -> void:
 			boosters.append(b)
 
 	var solar_mult := get_solar_multiplier()
+	var solar_tech := 1.0 + 0.08 * float(GameState.get_tech_level("solar_eff"))
+	var mun_tech := 1.0 + 0.08 * float(GameState.get_tech_level("munitions"))
+	var heat_tech := maxf(0.3, 1.0 - 0.10 * float(GameState.get_tech_level("cryo_cooling")))
 	var meltdown_radius := 0.0
 
 	for i in range(plants.size() - 1, -1, -1):
@@ -491,7 +551,7 @@ func _update_plants(dt: float) -> void:
 		var time_mult := 1.0 / maxf(0.1, 1.0 - cd_bonus)
 		var p_dt := dt * time_mult
 		p["timer"] = float(p.get("timer", 0.0)) + p_dt
-		var dmg_mult := (1.0 + float(best_booster.get("buffDamage", 0.05))) if (is_boosted and not best_booster.is_empty()) else 1.0
+		var dmg_mult := ((1.0 + float(best_booster.get("buffDamage", 0.05))) if (is_boosted and not best_booster.is_empty()) else 1.0) * mun_tech
 
 		var k: String = p["key"]
 		if k == "solar":
@@ -499,7 +559,7 @@ func _update_plants(dt: float) -> void:
 				p["timer"] = 0.0
 				if solar_mult > 0.0:
 					var pos := grid.cell_to_pixel(p["col"], p["row"])
-					var val := maxi(1, int(floor(float(def["sunValue"]) * solar_mult + 0.5)))
+					var val := maxi(1, int(floor(float(def["sunValue"]) * solar_mult * solar_tech + 0.5)))
 					suns.append({"x": pos.x, "y": pos.y - 20.0, "targetY": pos.y - 20.0, "vy": 0.0, "value": val, "life": 8.0, "falling": false, "owner": p.get("owner", "player")})
 		elif bool(def.get("isReactor", false)):
 			if float(p.get("heat", 0.0)) >= float(def["maxHeat"]):
@@ -542,8 +602,9 @@ func _update_plants(dt: float) -> void:
 				if p["timer"] >= float(def["produceInterval"]):
 					p["timer"] = 0.0
 					var pos := grid.cell_to_pixel(p["col"], p["row"])
-					suns.append({"x": pos.x, "y": pos.y - 20.0, "targetY": pos.y - 20.0, "vy": 0.0, "value": int(def["sunValue"]), "life": 8.0, "falling": false, "owner": p.get("owner", "player")})
-					p["heat"] = minf(float(def["maxHeat"]), float(p.get("heat", 0.0)) + float(def["heatPerProduction"]))
+					var r_val := maxi(1, int(floor(float(def["sunValue"]) * solar_tech + 0.5)))
+					suns.append({"x": pos.x, "y": pos.y - 20.0, "targetY": pos.y - 20.0, "vy": 0.0, "value": r_val, "life": 8.0, "falling": false, "owner": p.get("owner", "player")})
+					p["heat"] = minf(float(def["maxHeat"]), float(p.get("heat", 0.0)) + float(def["heatPerProduction"]) * heat_tech)
 		elif k == "emergency_water":
 			if float(p.get("waterCapacity", 0.0)) > 0.0:
 				p["waterCapacity"] = maxf(0.0, float(p["waterCapacity"]) - float(def.get("consume", 1.0)) * dt)
@@ -611,11 +672,10 @@ func _update_plants(dt: float) -> void:
 		shake_timer = maxf(shake_timer, minf(1.5, 0.3 + meltdown_radius / 1200.0))
 
 func _has_zombie_in_row(row: int, col: int) -> bool:
+	if row < 0 or row >= _row_max_zombie_x.size():
+		return false
 	var min_x := grid.grid_x + float(col - 1) * grid.cell
-	for z in zombies:
-		if z["row"] == row and z["x"] > min_x:
-			return true
-	return false
+	return _row_max_zombie_x[row] > min_x
 
 func _update_mag_shooter(p: Dictionary, def: Dictionary, p_dt: float, dmg_mult: float, key: String) -> void:
 	if float(p.get("reloadTimer", 0.0)) > 0.0:
@@ -780,10 +840,12 @@ func _find_zombies_in_sweep(row: int, x0: float, x1: float, margin: float) -> Ar
 	var lo := minf(x0, x1) - margin
 	var hi := maxf(x0, x1) + margin
 	var hits: Array[Dictionary] = []
-	for z in zombies:
-		if z["row"] == row and z["hp"] > 0.0 and float(z["x"]) >= lo and float(z["x"]) <= hi:
+	var row_list: Array = _zombies_by_row.get(row, [])
+	for z in row_list:
+		if z["hp"] > 0.0 and float(z["x"]) >= lo and float(z["x"]) <= hi:
 			hits.append(z)
-	hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
+	if hits.size() > 1:
+		hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
 	return hits
 
 func _update_projectiles(dt: float) -> void:
@@ -984,10 +1046,13 @@ func _spawn_soviet_unit(kind: String, row: int, col: int, sx: float, sy: float, 
 	var def: Dictionary = GameData.SOVIET_UNITS.get(kind, {})
 	if def.is_empty():
 		return
+	var hp_mult := 1.0 + 0.10 * float(GameState.get_tech_level("armor_tech"))
+	var mun_mult := 1.0 + 0.08 * float(GameState.get_tech_level("munitions"))
+	var s_hp := floorf(float(def["hp"]) * hp_mult)
 	soviet_units.append({
 		"kind": kind, "row": row, "col": col, "x": sx, "y": sy,
-		"hp": float(def["hp"]), "maxhp": float(def["hp"]), "baseMaxHp": float(def["hp"]),
-		"damage": float(def["damage"]), "speed": float(def["speed"]),
+		"hp": s_hp, "maxhp": s_hp, "baseMaxHp": s_hp,
+		"damage": floorf(float(def["damage"]) * mun_mult), "speed": float(def["speed"]),
 		"attackRange": float(def["attackRange"]), "attackInterval": float(def["attackInterval"]),
 		"attackTimer": 0.0, "shootPose": 0.0, "state": "moving",
 		"aoeRadius": float(def.get("aoeRadius", 0.0)), "owner": owner,
@@ -995,11 +1060,12 @@ func _spawn_soviet_unit(kind: String, row: int, col: int, sx: float, sy: float, 
 	})
 
 func _update_tesla_coils(dt: float) -> void:
+	var mun_mult := 1.0 + 0.08 * float(GameState.get_tech_level("munitions"))
 	for p in plants:
 		if p["key"] == "soviet_tesla_coil" and p["hp"] > 0.0:
 			var def: Dictionary = GameData.plants["soviet_tesla_coil"]
 			var t_dt := (1.05263 if bool(p.get("boosterBuffed", false)) else 1.0) * dt
-			var t_dmg := floorf(float(def["damage"]) * (1.05 if bool(p.get("boosterBuffed", false)) else 1.0) + 0.5)
+			var t_dmg := floorf(float(def["damage"]) * (1.05 if bool(p.get("boosterBuffed", false)) else 1.0) * mun_mult + 0.5)
 			p["zapTimer"] = float(p.get("zapTimer", 0.0)) + t_dt
 			if p["zapTimer"] >= float(def.get("zapInterval", 2.5)):
 				var p_pos := grid.cell_to_pixel(p["col"], p["row"])
@@ -1154,6 +1220,8 @@ func _update_zombies(dt: float) -> void:
 			continue
 
 		if z["hp"] <= 0.0:
+			battle_stats["kills"] = int(battle_stats["kills"]) + 1
+			battle_stats["damage_dealt"] = float(battle_stats["damage_dealt"]) + float(z.get("maxhp", 0.0))
 			var zk: String = z["kind"]
 			if zk == "boss" or zk == "boss_ultimate" or zk == "boss_irradiated":
 				GameState.sun += 100
@@ -1329,14 +1397,22 @@ func _update_suns(dt: float) -> void:
 				suns.remove_at(i)
 
 func _update_waves(dt: float) -> void:
-	var finite_run := (GameState.game_mode == "traditional") or (GameState.game_mode == "skirmish" and not GameState.skirmish_endless)
+	var finite_run := (GameState.game_mode == "traditional") or (GameState.game_mode == "boss_rush") or (GameState.game_mode == "skirmish" and not GameState.skirmish_endless) or (GameState.game_mode == "custom" and not GameState.custom_endless)
 	if finite_run and GameState.wave > GameState.max_wave:
 		if zombies.is_empty():
 			GameState.game_state = "win"
 			GameState.message = "You survived all waves! VICTORY!"
 			GameState.message_timer = 999.0
-			GameState.add_coins(300)
+			GameState.add_coins(600 if GameState.game_mode == "boss_rush" else 300)
+			GameState.flush_gacha_if_dirty()
 		return
+
+	if not pending_wave_spawns.is_empty():
+		_pending_spawn_timer -= dt
+		if _pending_spawn_timer <= 0.0:
+			var item: Dictionary = pending_wave_spawns.pop_front()
+			_spawn_wave_zombie(int(item["wave"]), int(item["idx"]), int(item["total"]))
+			_pending_spawn_timer = 0.15 if pending_wave_spawns.size() > 10 else 0.25
 
 	if GameState.zombies_spawned < GameState.zombies_to_spawn:
 		GameState.spawn_timer -= dt
@@ -1344,42 +1420,69 @@ func _update_waves(dt: float) -> void:
 			_spawn_wave_zombie()
 			GameState.zombies_spawned += 1
 			GameState.spawn_timer = maxf(1.2, GameState.spawn_interval - float(GameState.wave) * 0.2)
-	elif zombies.is_empty():
+	elif GameState.is_endless_mode() and GameState.auto_skip_wave and (zombies.size() + pending_wave_spawns.size()) < 80:
+		_advance_to_next_wave()
+	elif zombies.is_empty() and pending_wave_spawns.is_empty():
 		GameState.wave_break_timer += dt
 		GameState.message = "Wave %d complete! Next wave in %.0fs" % [GameState.wave, maxf(0.0, 4.0 - GameState.wave_break_timer)]
 		GameState.message_timer = 3.0
 		if GameState.wave_break_timer >= 4.0:
-			GameState.wave_break_timer = 0.0
-			GameState.wave += 1
-			GameState.add_coins((GameState.wave - 1) * 20)
-			var count := GameState.wave * 3
-			var endless_style := (GameState.game_mode == "endless") or (GameState.game_mode == "skirmish" and GameState.skirmish_endless)
-			if endless_style:
-				count = int(floor(float(count) * (1.0 + floor(float(GameState.wave) / 10.0) * 0.1)))
-			GameState.zombies_to_spawn = count
-			GameState.zombies_spawned = 0
-			GameState.spawn_timer = 1.5
-			add_message("Wave %d begins!" % GameState.wave)
-			if GameState.wave > 20:
-				GameState.infinite_mode = true
-				add_message("INFINITE MODE ACTIVATED! Wave %d!" % GameState.wave)
+			_advance_to_next_wave()
 
-func _spawn_wave_zombie() -> void:
+func skip_wave_now() -> bool:
+	if not GameState.is_endless_mode() or (zombies.size() + pending_wave_spawns.size()) >= 80:
+		return false
+	_advance_to_next_wave()
+	return true
+
+func _advance_to_next_wave() -> void:
+	if GameState.zombies_spawned < GameState.zombies_to_spawn:
+		for i in range(GameState.zombies_spawned, GameState.zombies_to_spawn):
+			pending_wave_spawns.append({
+				"wave": GameState.wave,
+				"idx": i,
+				"total": GameState.zombies_to_spawn,
+			})
+	GameState.wave_break_timer = 0.0
+	GameState.wave += 1
+	GameState.add_coins((GameState.wave - 1) * 20)
+	var count := (GameState.wave + 1) if GameState.game_mode == "boss_rush" else (GameState.wave * 3)
+	if GameState.is_endless_mode():
+		count = int(floor(float(count) * (1.0 + floor(float(GameState.wave) / 10.0) * 0.1)))
+	GameState.zombies_to_spawn = count
+	GameState.zombies_spawned = 0
+	GameState.spawn_timer = 1.0 if (GameState.is_endless_mode() and GameState.auto_skip_wave) else 1.5
+	add_message("Wave %d begins!" % GameState.wave)
+	if GameState.wave > 20 and not GameState.infinite_mode:
+		GameState.infinite_mode = true
+		add_message("INFINITE MODE ACTIVATED! Wave %d!" % GameState.wave)
+
+func _spawn_wave_zombie(w_num: int = -1, spawn_idx: int = -1, spawn_total: int = -1) -> void:
+	var cur_wave := GameState.wave if w_num < 0 else w_num
+	var cur_idx := GameState.zombies_spawned if spawn_idx < 0 else spawn_idx
+	var cur_total := GameState.zombies_to_spawn if spawn_total < 0 else spawn_total
 	var row := randi_range(1, grid.rows)
+	if GameState.game_mode == "boss_rush":
+		var boss_pool: Array[String] = ["boss", "boss_irradiated", "boss_ultimate"]
+		var b_kind: String = boss_pool[mini(boss_pool.size() - 1, int(floor(float(cur_wave - 1) / 2.0)))]
+		if cur_idx < cur_total - 1 and cur_wave < 4:
+			b_kind = "boss" if randf() < 0.6 else "boss_irradiated"
+		zombies.append(create_zombie(b_kind, row, 1.0 + 0.15 * float(cur_wave - 1)))
+		return
 	var kind := "basic"
-	var endless_style := (GameState.game_mode == "endless") or (GameState.game_mode == "skirmish" and GameState.skirmish_endless)
+	var endless_style := (GameState.game_mode == "endless") or (GameState.game_mode == "skirmish" and GameState.skirmish_endless) or (GameState.game_mode == "custom" and GameState.custom_endless)
 
-	if GameState.wave >= 3 and randf() < 0.35: kind = "cone"
-	if GameState.wave >= 5 and randf() < 0.20: kind = "bucket"
-	if GameState.wave >= 7 and randf() < 0.15: kind = "football"
-	if GameState.wave >= 9 and randf() < 0.15: kind = "screen_door"
-	if GameState.wave >= 11 and randf() < 0.15: kind = "pole_vault"
-	if GameState.wave >= 13 and randf() < 0.15: kind = "newspaper"
-	if GameState.wave >= 15 and randf() < 0.15: kind = "dancer"
-	if GameState.wave >= 17 and randf() < 0.12: kind = "cyborg"
-	if GameState.wave >= 19 and randf() < 0.08: kind = "gargantuar"
+	if cur_wave >= 3 and randf() < 0.35: kind = "cone"
+	if cur_wave >= 5 and randf() < 0.20: kind = "bucket"
+	if cur_wave >= 7 and randf() < 0.15: kind = "football"
+	if cur_wave >= 9 and randf() < 0.15: kind = "screen_door"
+	if cur_wave >= 11 and randf() < 0.15: kind = "pole_vault"
+	if cur_wave >= 13 and randf() < 0.15: kind = "newspaper"
+	if cur_wave >= 15 and randf() < 0.15: kind = "dancer"
+	if cur_wave >= 17 and randf() < 0.12: kind = "cyborg"
+	if cur_wave >= 19 and randf() < 0.08: kind = "gargantuar"
 
-	if GameState.wave == 20 or GameState.infinite_mode:
+	if cur_wave == 20 or cur_wave > 20 or GameState.infinite_mode:
 		var r := randf()
 		if r < 0.12: kind = "dancer"
 		elif r < 0.22: kind = "pole_vault"
@@ -1393,32 +1496,32 @@ func _spawn_wave_zombie() -> void:
 
 	var is_milestone := false
 	var boss_mult := 1.0
-	if endless_style and GameState.zombies_spawned == GameState.zombies_to_spawn - 1:
-		if GameState.wave % 50 == 0:
+	if endless_style and cur_idx == cur_total - 1:
+		if cur_wave % 50 == 0:
 			kind = "boss_ultimate"
 			is_milestone = true
 			boss_mult = 2.5
-		elif GameState.wave % 20 == 0:
+		elif cur_wave % 20 == 0:
 			kind = "boss"
 			is_milestone = true
 			boss_mult = 1.5
-		elif GameState.wave % 5 == 0:
+		elif cur_wave % 5 == 0:
 			kind = "boss"
-	elif GameState.game_mode == "traditional" and GameState.wave == GameState.max_wave and GameState.zombies_spawned == GameState.zombies_to_spawn - 1:
+	elif GameState.game_mode == "traditional" and cur_wave == GameState.max_wave and cur_idx == cur_total - 1:
 		kind = "boss"
 
 	var hp_m := 1.0
 	var dmg_m := 1.0
 	var spd_m := 1.0
 	if endless_style:
-		hp_m = pow(1.06, GameState.wave - 1)
-		dmg_m = pow(1.025, GameState.wave - 1)
-		spd_m = pow(1.0075, floor(float(GameState.wave) / 10.0))
+		hp_m = pow(1.06, cur_wave - 1)
+		dmg_m = pow(1.025, cur_wave - 1)
+		spd_m = pow(1.0075, floor(float(cur_wave) / 10.0))
 		if is_milestone:
 			hp_m *= boss_mult
 			dmg_m *= boss_mult
 	else:
-		hp_m = 1.0 + maxf(0.0, float(GameState.wave - 5)) * 0.05
+		hp_m = 1.0 + maxf(0.0, float(cur_wave - 5)) * 0.05
 
 	zombies.append(create_zombie(kind, row, hp_m, dmg_m, spd_m))
 
@@ -1495,9 +1598,33 @@ func _update_mission_mode(dt: float) -> void:
 		GameState.game_state = "mission_complete"
 		GameState.complete_mission(GameState.current_mission)
 		GameState.add_coins(200)
+		GameState.flush_gacha_if_dirty()
 		show_comms("MISSION ACCOMPLISHED", str(m.get("victoryMsg", "Mission complete!")), 5.0)
 
+func get_wave_preview() -> String:
+	var w := GameState.wave
+	if GameState.game_mode == "missions":
+		return "Mission W%d  |  Alive: %d" % [w, zombies.size()]
+	var endless_style := GameState.is_endless_mode()
+	var is_boss := (endless_style and w % 5 == 0) or (GameState.game_mode == "traditional" and w == GameState.max_wave) or (GameState.game_mode == "boss_rush")
+	var tags: Array[String] = ["Basic"]
+	if w >= 3: tags.append("Cone")
+	if w >= 5: tags.append("Bucket")
+	if w >= 7: tags.append("Football")
+	if w >= 17: tags.append("Cyborg")
+	if w >= 19: tags.append("Garg")
+	if GameState.game_mode == "boss_rush":
+		tags = ["Boss", "Irradiated", "Ultimate"]
+	var total := GameState.zombies_to_spawn
+	var unspawned := maxi(0, total - GameState.zombies_spawned) + pending_wave_spawns.size()
+	var left := zombies.size() + unspawned
+	var preview := "Wave: %s | Left: %d/%d" % [", ".join(PackedStringArray(tags.slice(maxi(0, tags.size() - 3)))), left, total]
+	if is_boss:
+		preview += " [BOSS!]"
+	return preview
+
 func save_match() -> void:
+	GameState.flush_gacha_if_dirty()
 	GameState.save_autosave({
 		"state": {
 			"wave": GameState.wave,

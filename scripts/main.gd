@@ -19,6 +19,8 @@ var _hud_seed_buttons: Dictionary = {}
 var _hud_shovel_btn: Button = null
 var _hud_support_btns: Dictionary = {}
 var _hud_share_btn: Button = null
+var _hud_autoskip_btn: Button = null
+var _hud_skip_btn: Button = null
 var _overlay_panel: PanelContainer = null
 var _fps_label: Label = null
 
@@ -976,6 +978,7 @@ func _build_settings_screen() -> void:
 	_add_cycle_row(vbox, "Game Difficulty", ["easy", "normal", "hard", "nightmare"], GameState.game_difficulty, func(v): GameState.game_difficulty = v)
 	_add_cycle_row(vbox, "Default Game Speed", ["1", "2", "4", "6"], str(int(GameState.game_speed)), func(v): GameState.game_speed = float(v))
 	_add_toggle(vbox, "Auto Collect Sun", GameState.auto_collect_sun, func(v): GameState.auto_collect_sun = v)
+	_add_toggle(vbox, "Auto Skip Wave (Endless)", GameState.auto_skip_wave, func(v): GameState.auto_skip_wave = v)
 	_add_toggle(vbox, "Confirm Nuke / Orbital Strike", GameState.confirm_nuke, func(v): GameState.confirm_nuke = v)
 
 	_add_section_header(vbox, "DISPLAY & ACCESSIBILITY")
@@ -1000,6 +1003,7 @@ func _build_settings_screen() -> void:
 		GameState.music_volume = 0.7
 		GameState.voice_volume = 1.0
 		GameState.auto_collect_sun = true
+		GameState.auto_skip_wave = false
 		GameState.screen_shake_enabled = true
 		GameState.show_fps = false
 		GameState.fullscreen_enabled = false
@@ -1116,6 +1120,8 @@ var _hud_wired: bool = false
 func _build_hud() -> void:
 	_hud_seed_buttons.clear()
 	_hud_support_btns.clear()
+	_hud_autoskip_btn = null
+	_hud_skip_btn = null
 
 	var top_panel := hud_root.get_node_or_null("TopBar")
 	if top_panel != null:
@@ -1188,6 +1194,8 @@ func _build_hud() -> void:
 					engine.add_message("Shared %d Sun with AI Ally!" % GameData.SHARE_SUN_AMOUNT)
 			)
 			side.add_child(_hud_share_btn)
+
+		_add_endless_hud_buttons(side)
 
 		_hud_comms_panel = hud_root.get_node("CommsPanel")
 		_hud_comms_title = _hud_comms_panel.get_node("CommsVBox/CommsTitle")
@@ -1329,6 +1337,8 @@ func _build_hud() -> void:
 		)
 		side.add_child(_hud_share_btn)
 
+	_add_endless_hud_buttons(side)
+
 	# EVA Comms Popup
 	_hud_comms_panel = _make_card(Color(0.10, 0.06, 0.06, 0.92), Color(0.95, 0.25, 0.2))
 	_hud_comms_panel.position = Vector2(14, size.y - 110)
@@ -1346,39 +1356,94 @@ func _build_hud() -> void:
 
 	_update_hud()
 
+func _add_endless_hud_buttons(side: Control) -> void:
+	if not GameState.is_endless_mode():
+		return
+	_hud_autoskip_btn = _make_btn("Auto Skip:\nON" if GameState.auto_skip_wave else "Auto Skip:\nOFF", Vector2(92, 50), Color(0.18, 0.58, 0.34) if GameState.auto_skip_wave else Color(0.28, 0.32, 0.40))
+	_hud_autoskip_btn.add_theme_font_size_override("font_size", 12)
+	_hud_autoskip_btn.pressed.connect(func():
+		GameState.auto_skip_wave = not GameState.auto_skip_wave
+		GameState.save_settings()
+		_hud_autoskip_btn.text = "Auto Skip:\nON" if GameState.auto_skip_wave else "Auto Skip:\nOFF"
+		var col := Color(0.18, 0.58, 0.34) if GameState.auto_skip_wave else Color(0.28, 0.32, 0.40)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.set_corner_radius_all(8)
+		sb.set_border_width_all(1)
+		sb.border_color = col.lightened(0.25)
+		_hud_autoskip_btn.add_theme_stylebox_override("normal", sb)
+		engine.add_message("Auto Skip Wave: %s" % ("ON" if GameState.auto_skip_wave else "OFF"))
+	)
+	side.add_child(_hud_autoskip_btn)
+
+	_hud_skip_btn = _make_btn("Skip\nWave >>", Vector2(92, 46), Color(0.55, 0.38, 0.16))
+	_hud_skip_btn.add_theme_font_size_override("font_size", 12)
+	_hud_skip_btn.pressed.connect(func():
+		if not engine.skip_wave_now():
+			engine.add_message("Too many zombies on board (>= 80) to skip!")
+	)
+	side.add_child(_hud_skip_btn)
+
+var _last_hud_sun: int = -1
+var _last_hud_wave: String = ""
+var _last_hud_weather: String = ""
+var _last_hud_mission: String = ""
+var _last_hud_msg: String = ""
+var _last_hud_speed: float = -1.0
+
 func _update_hud() -> void:
 	if _hud_sun_label == null:
 		return
-	_hud_sun_label.text = "SUN\n%d" % GameState.sun
-	_hud_speed_btn.text = "%dx" % int(GameState.game_speed)
+	if _last_hud_sun != GameState.sun:
+		_last_hud_sun = GameState.sun
+		_hud_sun_label.text = "SUN\n%d" % GameState.sun
+	if _last_hud_speed != GameState.game_speed:
+		_last_hud_speed = GameState.game_speed
+		_hud_speed_btn.text = "%dx" % int(GameState.game_speed)
 
 	var wave_txt := "Wave %d" % GameState.wave
 	if GameState.game_mode == "traditional":
 		wave_txt = "Wave %d / %d" % [GameState.wave, GameState.max_wave]
 	elif GameState.game_mode == "skirmish":
 		wave_txt += "  |  Ally Sun: %d" % GameState.ai_sun
-	_hud_wave_label.text = wave_txt
+	if _last_hud_wave != wave_txt:
+		_last_hud_wave = wave_txt
+		_hud_wave_label.text = wave_txt
 
 	var w_def: Dictionary = GameData.WEATHER_TYPES.get(GameState.weather, {})
 	var solar_pct := int(round(float(w_def.get("solarMult", 1.0)) * 100.0))
-	_hud_weather_label.text = "Weather: %s (Solar %d%%)" % [w_def.get("name", "Sunny"), solar_pct]
-	_hud_msg_label.text = GameState.message
+	var weather_txt := "Weather: %s (Solar %d%%)" % [w_def.get("name", "Sunny"), solar_pct]
+	if _last_hud_weather != weather_txt:
+		_last_hud_weather = weather_txt
+		_hud_weather_label.text = weather_txt
 
+	if _last_hud_msg != GameState.message:
+		_last_hud_msg = GameState.message
+		_hud_msg_label.text = GameState.message
+
+	var mission_txt := ""
 	if GameState.game_mode == "missions" and not GameState.current_mission.is_empty():
 		var m: Dictionary = GameData.missions_by_id.get(GameState.current_mission, {})
 		var obj: Dictionary = m.get("objective", {})
 		if obj.get("type", "") == "kill_count":
-			_hud_mission_label.text = "Kills: %d / %d" % [GameState.mission_kill_count, int(obj["kills"])]
+			mission_txt = "Kills: %d / %d" % [GameState.mission_kill_count, int(obj["kills"])]
 		else:
-			_hud_mission_label.text = "Mission: %s" % m.get("title", "")
+			mission_txt = "Mission: %s" % m.get("title", "")
 	else:
-		_hud_mission_label.text = ""
+		mission_txt = engine.get_wave_preview()
+	if _last_hud_mission != mission_txt:
+		_last_hud_mission = mission_txt
+		_hud_mission_label.text = mission_txt
 
 	for k in _hud_seed_buttons:
 		var btn: Button = _hud_seed_buttons[k]
 		var cost := int(GameData.plants[k]["cost"])
-		btn.modulate = Color(1.3, 1.3, 0.7) if GameState.selected_seed == k else (Color.WHITE if GameState.sun >= cost else Color(0.55, 0.55, 0.55))
-	_hud_shovel_btn.modulate = Color(1.3, 1.0, 0.6) if GameState.selected_seed == "shovel" else Color.WHITE
+		var target_col := Color(1.3, 1.3, 0.7) if GameState.selected_seed == k else (Color.WHITE if GameState.sun >= cost else Color(0.55, 0.55, 0.55))
+		if btn.modulate != target_col:
+			btn.modulate = target_col
+	var shovel_col := Color(1.3, 1.0, 0.6) if GameState.selected_seed == "shovel" else Color.WHITE
+	if _hud_shovel_btn.modulate != shovel_col:
+		_hud_shovel_btn.modulate = shovel_col
 
 	for sp in _hud_support_btns:
 		var sbtn: Button = _hud_support_btns[sp]
@@ -1386,19 +1451,33 @@ func _update_hud() -> void:
 		if GameState.support_power_cooldown > 0.0:
 			if slbl:
 				slbl.text = "%.0fs" % ceilf(GameState.support_power_cooldown)
-			sbtn.modulate = Color(0.5, 0.5, 0.5)
+			if sbtn.modulate != Color(0.5, 0.5, 0.5):
+				sbtn.modulate = Color(0.5, 0.5, 0.5)
 		else:
-			if slbl:
+			if slbl and slbl.text != GameData.plants[sp]["icon"]:
 				slbl.text = GameData.plants[sp]["icon"]
-			sbtn.modulate = Color(1.3, 1.3, 0.7) if GameState.selected_support_power == sp else Color.WHITE
+			var scol := Color(1.3, 1.3, 0.7) if GameState.selected_support_power == sp else Color.WHITE
+			if sbtn.modulate != scol:
+				sbtn.modulate = scol
 
 	if _hud_comms_panel != null:
-		_hud_comms_panel.visible = bool(engine.comms_popup.get("active", false))
-		if _hud_comms_panel.visible:
+		var active := bool(engine.comms_popup.get("active", false))
+		if _hud_comms_panel.visible != active:
+			_hud_comms_panel.visible = active
+		if active:
 			_hud_comms_title.text = str(engine.comms_popup.get("title", ""))
 			_hud_comms_msg.text = str(engine.comms_popup.get("message", ""))
 
 func _on_board_clicked(pos: Vector2) -> void:
+	if GameState.game_state == "paused":
+		var p_cell := engine.grid.pixel_to_cell(pos)
+		board_canvas.inspected_cell = p_cell
+		if p_cell.x > 0 and p_cell.y > 0:
+			var pl = engine.find_plant_at(p_cell.x, p_cell.y)
+			if pl != null:
+				var def: Dictionary = GameData.plants.get(pl["key"], {})
+				_hud_msg_label.text = "[Tactical] %s Lv%d | HP: %d/%d | DMG: %s" % [def.get("name", pl["key"]), GameState.get_unit_level(pl["key"]), int(pl["hp"]), int(pl["maxhp"]), str(def.get("damage", "-"))]
+		return
 	if GameState.game_state != "playing":
 		return
 
@@ -1465,7 +1544,10 @@ func _show_end_overlay() -> void:
 	var msg := Label.new()
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	msg.text = GameState.message if not GameState.message.is_empty() else "Battle finished."
+	var mins := int(float(engine.battle_stats["elapsed_time"]) / 60.0)
+	var secs := int(fmod(float(engine.battle_stats["elapsed_time"]), 60.0))
+	var stats_str := "\n\nBattle Stats — Kills: %d  |  Damage: %d  |  Time: %02d:%02d" % [int(engine.battle_stats["kills"]), int(engine.battle_stats["damage_dealt"]), mins, secs]
+	msg.text = (GameState.message if not GameState.message.is_empty() else "Battle finished.") + stats_str
 	vbox.add_child(msg)
 
 	var btn_menu := _make_btn("RETURN TO MENU", Vector2(220, 44), Color(0.25, 0.42, 0.65))

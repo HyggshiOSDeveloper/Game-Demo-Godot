@@ -328,6 +328,13 @@ theme_override_fonts/font = ExtResource("3_font")
 theme_override_styles/normal = SubResource("StyleBox_units")
 text = "UNIT ENCYCLOPEDIA & UPGRADES"
 
+[node name="TechBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=616370427]
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_units")
+text = "TECHNOLOGY TREE"
+
 [node name="SettingsBtn" type="Button" parent="UIRoot/MainMenu/MenuCenter/MenuVBox" unique_id=417128121]
 custom_minimum_size = Vector2(320, 44)
 layout_mode = 2
@@ -404,6 +411,20 @@ theme_override_fonts/font = ExtResource("3_font")
 theme_override_styles/normal = SubResource("StyleBox_play")
 text = "SOVIET CAMPAIGN MISSIONS (10 Missions)"
 
+[node name="BossRushBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=787267857]
+custom_minimum_size = Vector2(360, 50)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_gacha")
+text = "BOSS RUSH (Consecutive Bosses)"
+
+[node name="CustomBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=787267858]
+custom_minimum_size = Vector2(360, 50)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_styles/normal = SubResource("StyleBox_units")
+text = "CUSTOM BATTLE (Sandbox Setup)"
+
 [node name="BackBtn" type="Button" parent="UIRoot/ModeSelect/Center/VBox" unique_id=54873490]
 custom_minimum_size = Vector2(220, 42)
 layout_mode = 2
@@ -418,6 +439,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="DimBg" type="ColorRect" parent="UIRoot/PauseMenu" unique_id=154044620]
 layout_mode = 1
@@ -426,6 +448,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0, 0, 0, 0.58)
 
 [node name="Center" type="CenterContainer" parent="UIRoot/PauseMenu" unique_id=242321199]
@@ -435,6 +458,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UIRoot/PauseMenu/Center" unique_id=284252874]
 custom_minimum_size = Vector2(380, 320)
